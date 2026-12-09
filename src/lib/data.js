@@ -38,6 +38,7 @@ const tab = async (name) => {
 // Récupère une colonne par début de titre (tolère « Heure (ex. …) », « Photo (lien…) », etc.)
 const col = (o, start) => { const k = Object.keys(o).find((h) => h.toLowerCase().startsWith(start.toLowerCase())); return k ? o[k] : ''; };
 const num = (v) => { const n = parseInt(String(v).replace(/\s/g, ''), 10); return Number.isFinite(n) ? n : null; };
+const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const slugify = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // Dates : jj/mm/aaaa ou aaaa-mm-jj  →  'aaaa-mm-jj'
@@ -90,13 +91,17 @@ export const nav = [['/', 'Accueil'], ['/club', 'Le club'], ['/matchs', 'Matchs'
 const fallbackTeams = [['Équipe première A', 'premiere-a'], ['Équipe première B', 'premiere-b'], ['Réserve', 'reserve'], ['U17 A', 'u17-a'], ['U17 B', 'u17-b'], ['U15', 'u15'], ['U14', 'u14'], ['U12', 'u12'], ['U11', 'u11'], ['U10', 'u10'], ['U9', 'u9'], ['U8 A', 'u8-a'], ['U8 B', 'u8-b'], ['U7', 'u7'], ['U6', 'u6']].map(([n, s]) => ({ Équipe: n, Identifiant: s }));
 const dayOrder = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const STAFF = ['Entraîneur', 'Adjoint', 'Délégué', 'Staff'];
-const slugOf = Object.fromEntries((rTeams.length ? rTeams : fallbackTeams).map((t) => [col(t, 'Équipe'), col(t, 'Identifiant') || slugify(col(t, 'Équipe'))]));
-export const teams = (rTeams.length ? rTeams : fallbackTeams).filter((t) => col(t, 'Équipe')).map((t) => {
+const teamRows = (rTeams.length ? rTeams : fallbackTeams).filter((t) => col(t, 'Équipe'));
+const slugOf = Object.fromEntries(teamRows.map((t) => [col(t, 'Équipe'), col(t, 'Identifiant') || slugify(col(t, 'Équipe'))]));
+// « U17 A », « u17a », « U17  A » ou l'identifiant « u17-a » désignent la même équipe
+const slugByNorm = Object.fromEntries(teamRows.flatMap((t) => { const sl = slugOf[col(t, 'Équipe')]; return [[norm(col(t, 'Équipe')), sl], [norm(sl), sl]]; }));
+const teamSlug = (v) => slugByNorm[norm(v)];
+export const teams = teamRows.map((t) => {
   const name = col(t, 'Équipe'), slug = slugOf[name];
   return {
     name, slug, staff: col(t, 'Staff'), rbfa: col(t, 'Lien RBFA'),
-    trainings: rTrain.filter((x) => col(x, 'Équipe') === name).map((x) => ({ day: col(x, 'Jour'), time: col(x, 'Heure'), place: col(x, 'Lieu') })).sort((a, b) => dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day)),
-    players: rPlayers.filter((p) => col(p, 'Équipe') === name).map((p) => ({ first: col(p, 'Prénom'), last: col(p, 'Nom'), number: num(col(p, 'Numéro')), position: col(p, 'Poste'), photo: img(col(p, 'Photo')), matches: num(col(p, 'Matchs')), goals: num(col(p, 'Buts')) }))
+    trainings: rTrain.filter((x) => teamSlug(col(x, 'Équipe')) === slug).map((x) => ({ day: col(x, 'Jour'), time: col(x, 'Heure'), place: col(x, 'Lieu') })).sort((a, b) => dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day)),
+    players: rPlayers.filter((p) => teamSlug(col(p, 'Équipe')) === slug).map((p) => ({ first: col(p, 'Prénom'), last: col(p, 'Nom'), number: num(col(p, 'Numéro')), position: col(p, 'Poste'), photo: img(col(p, 'Photo')), matches: num(col(p, 'Matchs')), goals: num(col(p, 'Buts')) }))
       .sort((a, b) => (STAFF.includes(a.position) ? 1 : 0) - (STAFF.includes(b.position) ? 1 : 0) || (a.number ?? 999) - (b.number ?? 999))
   };
 });
@@ -104,8 +109,8 @@ export const teamName = (slug) => teams.find((t) => t.slug === slug)?.name ?? sl
 
 // ---------- Matchs ----------
 export const events = rMatches.map((m) => {
-  const d = ymd(col(m, 'Date')), t = hm(col(m, 'Heure')), team = slugOf[col(m, 'Équipe')], opp = col(m, 'Adversaire');
-  if (!d || !team || !opp) return null;
+  const d = ymd(col(m, 'Date')), t = hm(col(m, 'Heure')), team = teamSlug(col(m, 'Équipe')), opp = col(m, 'Adversaire');
+  if (!d || !team || !opp) { console.warn(`[Matchs] ligne ignorée (équipe « ${col(m, 'Équipe')} », date « ${col(m, 'Date')} », adversaire « ${opp} ») : équipe inconnue, date illisible ou adversaire vide.`); return null; }
   const home = !/^ext/i.test(col(m, 'Domicile'));
   const status = col(m, 'Statut') || 'À venir';
   const us = num(col(m, 'Score FC')), them = num(col(m, 'Score adv'));
