@@ -1,28 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
-import { club, events, teams, teamName, fmt } from '../lib/data.js';
-const now = Date.now();
-const up = events.filter((e) => new Date(e.date).getTime() >= now && !e.score).slice(0, 80);
-const done = events.filter((e) => e.score).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
-const usedTeams = teams.filter((t) => events.some((e) => e.team === t.slug));
+import { club } from '../lib/data.js';
 ---
-<Base title="Matchs" description="Les prochains matchs et derniers résultats de toutes les équipes du FC Vacresse.">
+<Base title="Matchs" description="Les prochains matchs de toutes les équipes du FC Vacresse.">
 <div class="wrap">
 <div class="sh in"><small>Matchday</small><h1>Les matchs</h1></div>
-{events.length > 0 ? <>
-<div class="tabs" id="mf" style="flex-direction:row;max-height:none;overflow-x:auto"><button type="button" class="on" data-t="">Toutes</button>{usedTeams.map((t) => <button type="button" data-t={t.slug}>{t.name}</button>)}</div>
-<h2>À venir</h2>
-{up.length ? up.map((e) => <div class="card mrow" data-team={e.team}><span class="badge">{teamName(e.team)}</span> <b>{e.title}</b>{e.score && <span class="lbl" style="margin-left:8px">{e.score}</span>}{e.status !== 'À venir' && e.status !== 'Terminé' && <span class="lbl" style="margin-left:8px">{e.status}</span>}<br /><span class="muted">{fmt(e.date)}{e.place && ` · ${e.place}`}</span></div>) : <p class="muted">Aucun match programmé pour le moment.</p>}
-{done.length > 0 && <><h2 style="margin-top:40px">Résultats</h2>{done.map((e) => <div class="card mrow" data-team={e.team}><span class="badge">{teamName(e.team)}</span> <b>{e.title}</b>{e.score && <span class="lbl" style="margin-left:8px">{e.score}</span>}{e.status !== 'À venir' && e.status !== 'Terminé' && <span class="lbl" style="margin-left:8px">{e.status}</span>}<br /><span class="muted">{fmt(e.date)}{e.place && ` · ${e.place}`}</span></div>)}</>}
-<p class="muted" id="none" hidden>Aucun match pour cette équipe.</p>
-<script is:inline>
-const bs=[...document.querySelectorAll('#mf button')],rs=[...document.querySelectorAll('.mrow')];
-bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.classList.toggle('on',x===b));rs.forEach(r=>r.hidden=!!b.dataset.t&&r.dataset.team!==b.dataset.t);document.getElementById('none').hidden=rs.some(r=>!r.hidden)});
-</script>
-</> : <>
 <p class="muted">Les prochains matchs de toutes les catégories, fournis par Foot24.</p>
 <iframe src={club.foot24} title="Calendrier des matchs du RFC Vacresse" width="100%" height="900" style="border:0;max-width:100%;background:#fff" loading="lazy"></iframe>
-</>}
 <p style="margin-top:18px"><a class="btn" href={club.rbfa} target="_blank" rel="noopener">Classements officiels RBFA</a></p>
 </div>
 </Base>

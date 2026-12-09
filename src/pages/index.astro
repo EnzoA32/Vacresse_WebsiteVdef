@@ -4,11 +4,11 @@ import { club, events, clubEvents, teams, slides, sponsors, teamName, fmt, day, 
 const now = Date.now();
 const futur = events.filter(e => new Date(e.date).getTime() >= now).sort((a,b) => a.date.localeCompare(b.date));
 const items = teams.map(t => { const m = futur.find(e => e.team === t.slug && e.type === 'match');
-  return { slug: t.slug, name: t.name, title: m ? m.title : 'Prochain match à venir', date: m ? fmt(m.date) : 'Date à confirmer', place: m ? m.place : '', iso: m ? m.date : '' }; })
+  return { slug: t.slug, name: t.name, title: m ? m.title : 'Prochain match à venir', date: m ? fmt(m.date) : 'Date à confirmer', place: m ? m.place : '', iso: m ? m.date : '', logo: m ? m.oppLogo : '' }; })
   .sort((a,b) => (a.iso ? 0 : 1) - (b.iso ? 0 : 1) || a.iso.localeCompare(b.iso));
 const today = new Date().toISOString().slice(0, 10);
 const evs = [...clubEvents.filter(e => e.date >= today), ...clubEvents.filter(e => e.date < today).reverse()].slice(0, 3);
-const f0 = items[0] || { slug: '', name: '', title: 'Prochain match à venir', date: 'Date à confirmer', place: '', iso: '' };
+const f0 = items[0] || { slug: '', name: '', title: 'Prochain match à venir', date: 'Date à confirmer', place: '', iso: '', logo: '' };
 const last = events.filter(e => e.score).sort((a,b) => b.date.localeCompare(a.date))[0];
 const short = (d) => new Date(d).toLocaleDateString('fr-BE',{day:'numeric',month:'short',timeZone:'Europe/Brussels'});
 const tick = '✶ FC VACRESSE ✶ ROYAL FOOTBALL CLUB ✶ SAISON ' + club.season + ' ';
@@ -27,7 +27,7 @@ const tick = '✶ FC VACRESSE ✶ ROYAL FOOTBALL CLUB ✶ SAISON ' + club.season
 <div class="tabs rv" id="tabs">{items.map((t,i) => <button type="button" class={i===0?'on':''} data-i={i}><b>{t.name}</b><small>{t.iso ? short(t.iso) : 'À venir'}</small></button>)}</div>
 <a class="ft gr rv" id="ft" href={`/equipes/${f0.slug}`}><div class="ft-in">
 <span class="lbl" id="ftn">{f0.name}</span>
-<div class="vs2"><span class="logo"><img src="/logo.jpg" alt="FC Vacresse"></span><b id="ftt">{f0.title}</b><span class="logo">?</span></div>
+<div class="vs2"><span class="logo"><img src="/logo.jpg" alt="FC Vacresse"></span><b id="ftt">{f0.title}</b><span class="logo" id="ftl">{f0.logo ? <img src={f0.logo} alt="" /> : '?'}</span></div>
 <div class="ft-d" id="ftd">{f0.date}</div><div id="ftp">{f0.place}</div>
 <div class="cd" id="cd"><div><b>--</b><span>Jours</span></div><div><b>--</b><span>Heures</span></div><div><b>--</b><span>Min</span></div><div><b>--</b><span>Sec</span></div></div>
 <span class="btn">Voir l'équipe</span></div></a>
@@ -61,7 +61,7 @@ const tick = '✶ FC VACRESSE ✶ ROYAL FOOTBALL CLUB ✶ SAISON ' + club.season
 (()=>{const q=s=>document.querySelector(s),I=JSON.parse(q('#md').textContent);let k=0,hold=false;
 const ft=q('#ft'),B=q('#cd').querySelectorAll('b'),p2=n=>String(n).padStart(2,'0'),C=q('#tabs'),tabs=[...C.querySelectorAll('button')];
 const tick=()=>{const it=I[k];if(!it.iso){q('#cd').style.visibility='hidden';return}q('#cd').style.visibility='visible';const s=Math.max(0,Math.floor((new Date(it.iso)-Date.now())/1e3));[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60].forEach((v,i)=>B[i].textContent=p2(v))};
-const set=n=>{k=(n+I.length)%I.length;const it=I[k];ft.classList.remove('sw');void ft.offsetWidth;ft.classList.add('sw');ft.href='/equipes/'+it.slug;q('#ftn').textContent=it.name;q('#ftt').textContent=it.title;q('#ftd').textContent=it.date;q('#ftp').textContent=it.place;tabs.forEach((b,j)=>b.classList.toggle('on',j===k));const b=tabs[k];C.scrollTo({top:b.offsetTop-C.clientHeight/2+b.clientHeight/2,left:b.offsetLeft-C.clientWidth/2+b.clientWidth/2,behavior:'smooth'});tick()};
+const set=n=>{k=(n+I.length)%I.length;const it=I[k];ft.classList.remove('sw');void ft.offsetWidth;ft.classList.add('sw');ft.href='/equipes/'+it.slug;q('#ftn').textContent=it.name;q('#ftt').textContent=it.title;q('#ftd').textContent=it.date;q('#ftp').textContent=it.place;q('#ftl').innerHTML=it.logo?'<img alt="" src="'+it.logo.replace(/"/g,'')+'">':'?';tabs.forEach((b,j)=>b.classList.toggle('on',j===k));const b=tabs[k];C.scrollTo({top:b.offsetTop-C.clientHeight/2+b.clientHeight/2,left:b.offsetLeft-C.clientWidth/2+b.clientWidth/2,behavior:'smooth'});tick()};
 tabs.forEach((b,j)=>b.onclick=()=>{hold=true;set(j)});ft.onmouseenter=C.onmouseenter=()=>hold=true;ft.onmouseleave=C.onmouseleave=()=>hold=false;
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{if(!hold&&I.length>1)set(k+1)},7000);setInterval(tick,1e3);tick();
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.rv').forEach(e=>io.observe(e));
