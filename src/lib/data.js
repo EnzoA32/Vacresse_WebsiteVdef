@@ -1,6 +1,7 @@
 // Toutes les pages lisent ce fichier. Les données viennent d'un Google Sheet (lu à chaque construction du site).
 // Variables : SHEET_ID (identifiant du classeur) · SHEET_DIR (dossier de CSV, pour tester en local).
 import fs from 'node:fs';
+import { loadFoot24 } from './foot24.js';
 const env = (k) => (import.meta.env && import.meta.env[k]) || (typeof process !== 'undefined' && process.env && process.env[k]) || '';
 const SHEET_ID = env('SHEET_ID'), SHEET_DIR = env('SHEET_DIR');
 const TZ = 'Europe/Brussels';
@@ -69,8 +70,8 @@ export const fmt = (d) => new Date(d).toLocaleDateString('fr-BE', { weekday: 'lo
 export const day = (d) => new Date(d + 'T12:00:00').getDate();
 export const month = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { month: 'long' });
 
-const [rCfg, rTeams, rTrain, rPlayers, rMatches, rEvents, rPeople, rPhotos, rSponsors, rSlides, rFaq] = await Promise.all(
-  ['Config', 'Équipes', 'Entraînements', 'Joueurs', 'Matchs', 'Événements', 'Personnes du club', 'Photos du club', 'Sponsors', 'Diaporama', 'FAQ'].map(tab));
+const [rCfg, rTeams, rTrain, rPlayers, rMatches, rEvents, rPeople, rPhotos, rSponsors, rSlides, rFaq, rClubs] = await Promise.all(
+  ['Config', 'Équipes', 'Entraînements', 'Joueurs', 'Matchs', 'Événements', 'Personnes du club', 'Photos du club', 'Sponsors', 'Diaporama', 'FAQ', 'Clubs'].map(tab));
 
 // ---------- Club ----------
 const cfg = Object.fromEntries(rCfg.map((r) => [col(r, 'Clé'), col(r, 'Valeur')]));
@@ -78,7 +79,7 @@ const c = (k, d = '') => cfg[k] || d;
 export const club = {
   name: c('nom', 'FC Vacresse'), full: c('nom_complet', 'Royal Football Club Vacresse'), season: c('saison', '2026-2027'),
   address: c('adresse', 'Rue Valère Letot 16 A, 7050 Herchies'), email: c('email', 'direction@vacresse.be'),
-  rbfa: c('rbfa', 'https://www.rbfa.be/fr/club/2396/equipes'), shop: c('boutique'), foot24: c('foot24', 'https://www.foot24.be/fr/iframe/rfc-vacresse?per_page=999')
+  rbfa: c('rbfa', 'https://www.rbfa.be/fr/club/2396/equipes'), shop: c('boutique'), foot24Auto: yes(c('foot24_auto', 'OUI')), foot24: c('foot24', 'https://www.foot24.be/fr/iframe/rfc-vacresse?per_page=999')
 };
 export const contacts = [
   { title: 'Coordination', email: c('email_coordination', 'coordination@vacresse.be'), text: "Inscriptions, école des jeunes et questions pratiques sur les équipes." },
@@ -108,16 +109,30 @@ export const teams = teamRows.map((t) => {
 export const teamName = (slug) => teams.find((t) => t.slug === slug)?.name ?? slug;
 
 // ---------- Matchs ----------
-export const events = rMatches.map((m) => {
+const sheetEvents = rMatches.map((m) => {
   const d = ymd(col(m, 'Date')), t = hm(col(m, 'Heure')), team = teamSlug(col(m, 'Équipe')), opp = col(m, 'Adversaire');
   if (!d || !team || !opp) { console.warn(`[Matchs] ligne ignorée (équipe « ${col(m, 'Équipe')} », date « ${col(m, 'Date')} », adversaire « ${opp} ») : équipe inconnue, date illisible ou adversaire vide.`); return null; }
   const home = !/^ext/i.test(col(m, 'Domicile'));
   const status = col(m, 'Statut') || 'À venir';
   const us = num(col(m, 'Score FC')), them = num(col(m, 'Score adv'));
   const done = status === 'Terminé' && us != null && them != null;
-  return { type: 'match', team, date: brx(d, t || '00:00'), opp, home, status, place: col(m, 'Lieu (auto)') || (home ? club.address : ''), oppLogo: img(col(m, 'Logo adv')),
+  return { type: 'match', team, day: d, date: brx(d, t || '00:00'), opp, home, status, place: col(m, 'Lieu (auto)') || (home ? club.address : ''), oppLogo: img(col(m, 'Logo adv')),
     title: home ? `${club.name} — ${opp}` : `${opp} — ${club.name}`, score: done ? (home ? `${us} – ${them}` : `${them} – ${us}`) : null };
-}).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
+}).filter(Boolean);
+
+// Prochains matchs lus sur Foot24 : complètent le Google Sheet (le Sheet a toujours priorité pour une même équipe et un même jour)
+const logoByClub = Object.fromEntries(rClubs.map((r) => [norm(col(r, 'Club')), img(col(r, 'Logo'))]).filter(([k, v]) => k && v));
+const f24alias = { '1a': 'premierea', '1b': 'premiereb', reserven: 'reserve', reserves: 'reserve' };
+const todayBrx = new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
+const f24 = club.foot24Auto && club.foot24 ? await loadFoot24(club.foot24, todayBrx) : [];
+const f24Events = f24.map((m) => {
+  const team = teamSlug(f24alias[norm(m.team)] || m.team);
+  if (!team) { console.warn(`[Foot24] équipe « ${m.team} » inconnue : match ignoré.`); return null; }
+  if (sheetEvents.some((e) => e.team === team && e.day === m.date)) return null;
+  return { type: 'match', team, day: m.date, date: brx(m.date, m.time), opp: m.opp, home: m.home, status: 'À venir', place: m.home ? club.address : m.address, oppLogo: logoByClub[norm(m.opp)] || '',
+    title: m.home ? `${club.name} — ${m.opp}` : `${m.opp} — ${club.name}`, score: null, source: 'foot24' };
+}).filter(Boolean);
+export const events = [...sheetEvents, ...f24Events].sort((a, b) => a.date.localeCompare(b.date));
 
 // ---------- Événements du club ----------
 export const clubEvents = rEvents.filter((e) => yes(col(e, 'Publié') || 'OUI')).map((e) => ({ title: col(e, 'Titre'), date: ymd(col(e, 'Date')), time: hm(col(e, 'Heure')), place: col(e, 'Lieu'), description: col(e, 'Description'), image: img(col(e, 'Image')), link: col(e, 'Lien') }))
