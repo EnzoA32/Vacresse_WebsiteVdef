@@ -70,23 +70,23 @@ export const fmt = (d) => new Date(d).toLocaleDateString('fr-BE', { weekday: 'lo
 export const day = (d) => new Date(d + 'T12:00:00').getDate();
 export const month = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { month: 'long' });
 
-const [rCfg, rTeams, rTrain, rPlayers, rMatches, rEvents, rPeople, rPhotos, rSponsors, rSlides, rFaq, rClubs] = await Promise.all(
-  ['Config', 'Équipes', 'Entraînements', 'Joueurs', 'Matchs', 'Événements', 'Personnes du club', 'Photos du club', 'Sponsors', 'Diaporama', 'FAQ', 'Clubs'].map(tab));
+const [rCfg, rTeams, rTrain, rPlayers, rMatches, rEvents, rPeople, rPhotos, rSponsors, rSlides, rFaq, rClubs, rDivers] = await Promise.all(
+  ['Config', 'Équipes', 'Entraînements', 'Joueurs', 'Matchs', 'Événements', 'Personnes du club', 'Photos du club', 'Sponsors', 'Diaporama', 'FAQ', 'Clubs', 'Divers'].map(tab));
 
 // ---------- Club ----------
 const cfg = Object.fromEntries(rCfg.map((r) => [col(r, 'Clé'), col(r, 'Valeur')]));
 const c = (k, d = '') => cfg[k] || d;
 export const club = {
   name: c('nom', 'FC Vacresse'), full: c('nom_complet', 'Royal Football Club Vacresse'), season: c('saison', '2026-2027'),
-  address: c('adresse', 'Rue Valère Letot 16 A, 7050 Herchies'), email: c('email', 'direction@vacresse.be'),
-  rbfa: c('rbfa', 'https://www.rbfa.be/fr/club/2396/equipes'), shop: c('boutique'), foot24Auto: yes(c('foot24_auto', 'OUI')), foot24: c('foot24', 'https://www.foot24.be/fr/iframe/rfc-vacresse?per_page=999')
+  address: c('adresse', 'Rue Valère Letot 16 A, 7050 Herchies'), email: c('contact_direction', 'direction@vacresse.com'),
+  ffa: c('ffa', c('rbfa', 'https://www.rbfa.be/fr/club/2396/equipes')), roi: c('roi'), shop: c('boutique'), foot24Auto: yes(c('foot24_auto', 'OUI')), foot24: c('foot24', 'https://www.foot24.be/fr/iframe/rfc-vacresse?per_page=999')
 };
 export const contacts = [
-  { title: 'Coordination', email: c('email_coordination', 'coordination@vacresse.be'), text: "Inscriptions, école des jeunes et questions pratiques sur les équipes." },
-  { title: 'Disciplinaire', email: c('email_disciplinaire', 'disciplinaire@vacresse.be'), text: 'Suspensions, cartons et dossiers disciplinaires.' },
-  { title: 'Direction', email: c('email_direction', 'direction@vacresse.be'), text: 'Direction du club, partenariats et sponsoring.' }
+  { title: 'Direction', email: c('contact_direction', 'direction@vacresse.com'), text: 'Direction du club, Secrétariat, partenariats, sponsoring, ...' },
+  { title: 'Coordination sportive', email: c('contact_coordination', 'coordination@vacresse.com'), text: 'École des jeunes, Section séniors, Question pratique sur les équipes, les entraînements, ...' }
 ];
-export const nav = [['/', 'Accueil'], ['/club', 'Le club'], ['/matchs', 'Matchs'], ['/equipes', 'Équipes'], ['/evenements', 'Événements'], ['/contact', 'Contact']];
+export const divers = rDivers.map((d, i) => ({ title: col(d, 'Titre'), text: col(d, 'Texte'), link: col(d, 'Lien'), cta: col(d, 'Texte du bouton') || 'Consulter', o: num(col(d, 'Ordre')) ?? 5000 + i })).filter((d) => d.title).sort((a, b) => a.o - b.o);
+export const nav = [['/', 'Accueil'], ['/club', 'Le club'], ['/matchs', 'Matchs'], ['/equipes', 'Équipes'], ['/evenements', 'Événements'], ['/contact', 'Contact'], ...(divers.length ? [['/divers', 'Divers']] : [])];
 
 // ---------- Équipes ----------
 const fallbackTeams = [['Équipe première A', 'premiere-a'], ['Équipe première B', 'premiere-b'], ['Réserve', 'reserve'], ['U17 A', 'u17-a'], ['U17 B', 'u17-b'], ['U15', 'u15'], ['U14', 'u14'], ['U12', 'u12'], ['U11', 'u11'], ['U10', 'u10'], ['U9', 'u9'], ['U8 A', 'u8-a'], ['U8 B', 'u8-b'], ['U7', 'u7'], ['U6', 'u6']].map(([n, s]) => ({ Équipe: n, Identifiant: s }));
@@ -100,7 +100,7 @@ const teamSlug = (v) => slugByNorm[norm(v)];
 export const teams = teamRows.map((t) => {
   const name = col(t, 'Équipe'), slug = slugOf[name];
   return {
-    name, slug, staff: col(t, 'Staff'), rbfa: col(t, 'Lien RBFA'),
+    name, slug, staff: col(t, 'Staff'), ffa: col(t, 'Lien FFA') || col(t, 'Lien RBFA'),
     trainings: rTrain.filter((x) => teamSlug(col(x, 'Équipe')) === slug).map((x) => ({ day: col(x, 'Jour'), time: col(x, 'Heure'), place: col(x, 'Lieu') })).sort((a, b) => dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day)),
     players: rPlayers.filter((p) => teamSlug(col(p, 'Équipe')) === slug).map((p) => ({ first: col(p, 'Prénom'), last: col(p, 'Nom'), number: num(col(p, 'Numéro')), position: col(p, 'Poste'), photo: img(col(p, 'Photo')), matches: num(col(p, 'Matchs')), goals: num(col(p, 'Buts')) }))
       .sort((a, b) => (STAFF.includes(a.position) ? 1 : 0) - (STAFF.includes(b.position) ? 1 : 0) || (a.number ?? 999) - (b.number ?? 999))
@@ -139,7 +139,7 @@ export const clubEvents = rEvents.filter((e) => yes(col(e, 'Publié') || 'OUI'))
   .filter((e) => e.title && e.date).sort((a, b) => a.date.localeCompare(b.date));
 
 // ---------- Personnes ----------
-const grp = { président: 'president', president: 'president', coordinateur: 'coordinateur', comité: 'comite', comite: 'comite', coach: 'coach' };
+const grp = { président: 'president', president: 'president', coordinateur: 'coordinateur', comité: 'comite', comite: 'comite', coach: 'coach', formateur: 'coach', formateurs: 'coach' };
 const byOrder = (a, b) => (a.o ?? 9999) - (b.o ?? 9999);
 export const people = rPeople.map((p, i) => ({ grp: grp[col(p, 'Groupe').toLowerCase()] || 'comite', name: col(p, 'Nom'), role: col(p, 'Rôle'), phone: col(p, 'Téléphone'), photo: img(col(p, 'Photo')), o: num(col(p, 'Ordre')) ?? 5000 + i })).filter((p) => p.name).sort(byOrder);
 export const clubPhotos = rPhotos.map((p, i) => ({ img: img(col(p, 'Image')), title: col(p, 'Titre'), category: col(p, 'Catégorie'), o: num(col(p, 'Ordre')) ?? 5000 + i })).filter((p) => p.img).sort(byOrder);
