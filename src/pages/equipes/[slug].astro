@@ -7,8 +7,8 @@ const { t } = Astro.props;
 const now = Date.now();
 const mine = events.filter((e) => e.team === t.slug);
 const next = mine.filter((e) => new Date(e.date).getTime() >= now && e.status !== 'Annulé').sort((a, b) => a.date.localeCompare(b.date));
-const done = mine.filter((e) => e.score).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
-const rbfa = t.rbfa || club.rbfa;
+const done = mine.filter((e) => e.score).sort((a, b) => b.date.localeCompare(a.date));
+const ffa = t.ffa || club.ffa;
 const STAFF = ['Entraîneur', 'Adjoint', 'Délégué', 'Staff'];
 const staff = t.players.filter((p) => STAFF.includes(p.position));
 const joueurs = t.players.filter((p) => !STAFF.includes(p.position));
@@ -19,13 +19,13 @@ const joueurs = t.players.filter((p) => !STAFF.includes(p.position));
 <div class="sh in"><small>Saison {club.season}</small><h1>{t.name}</h1></div>
 {t.staff && <p class="muted">{t.staff}</p>}
 <div class="ftabs" role="tablist"><button type="button" class="on" data-t="entrainements">Entraînements</button><button type="button" data-t="matchs">Matchs</button><button type="button" data-t="effectif">Effectif</button></div>
-<section class="tp" id="entrainements">{t.trainings.length ? t.trainings.map((x) => <div class="card tr"><b>{x.day}</b><span>{x.time}</span><span class="muted">{x.place}</span></div>) : <p class="muted">Horaires à communiquer.</p>}</section>
+<section class="tp" id="entrainements">{t.trainings.length ? t.trainings.map((x) => <div class="card tr"><b>{x.day}</b><span>{x.time}</span></div>) : <p class="muted">Horaires à communiquer.</p>}</section>
 <section class="tp" id="matchs" hidden>
 <h2>Prochain match</h2>
-{next[0] ? <div class="card nm"><span class="lbl">{next[0].status}</span><h3>{next[0].title}</h3><p>{fmt(next[0].date)}{next[0].place && ` · ${next[0].place}`}</p></div> : <p class="muted">Prochain match à confirmer.</p>}
-{next.length > 1 && <>{next.slice(1, 4).map((e) => <div class="card"><b>{e.title}</b><br><span class="muted">{fmt(e.date)}</span></div>)}</>}
-{done.length > 0 && <><h2>Derniers résultats</h2>{done.map((e) => <div class="card"><b>{e.title}</b> <span class="lbl">{e.score}</span></div>)}</>}
-<p><a class="btn" href={rbfa} target="_blank" rel="noopener">Voir le classement officiel sur RBFA</a></p><p><a class="tl" href="/matchs">Voir tous les matchs du club →</a></p>
+{next[0] ? <div class="card nm">{next[0].status !== 'À venir' && <span class="lbl">{next[0].status}</span>}<h3>{next[0].title}</h3><p>{fmt(next[0].date)}{next[0].place && ` · ${next[0].place}`}</p></div> : <p class="muted">Prochain match à confirmer.</p>}
+{next.length > 0 && <><h2>Calendrier</h2>{next.map((e) => <div class="card"><b>{e.title}</b>{e.status !== 'À venir' && <span class="lbl" style="margin-left:8px">{e.status}</span>}<br><span class="muted">{fmt(e.date)}{e.place && ` · ${e.place}`}</span></div>)}</>}
+{done.length > 0 && <><h2>Précédents résultats</h2>{done.map((e) => <div class="card"><b>{e.title}</b> <span class="lbl">{e.score}</span></div>)}</>}
+<p><a class="btn" href={ffa} target="_blank" rel="noopener">Voir le classement officiel sur la FFA</a></p><p><a class="tl" href="/matchs">Voir tous les matchs du club →</a></p>
 </section>
 <section class="tp" id="effectif" hidden>
 {staff.length > 0 && <><h2 class="eh">Staff</h2><div class="plist2">{staff.map((p) => <PlayerCard p={p} />)}</div></>}
