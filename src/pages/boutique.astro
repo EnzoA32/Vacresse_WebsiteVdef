@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { club } from '../lib/data.js';
+---
+<Base title="Boutique" description="La boutique officielle du FC Vacresse, en partenariat avec JAKO.">
+<div class="wrap">
+<div class="sh in"><small>Boutique</small><h1>Boutique du club</h1></div>
+<div class="cc rv" style="max-width:720px"><p style="font-size:1.1rem">Notre club travaille actuellement avec notre partenaire JAKO pour vous proposer une sélection complète de produits officiels du club : maillots, équipements, accessoires et articles pour les supporters.</p>
+{club.shop && <a class="btn" href={club.shop} target="_blank" rel="noopener">Commandez maintenant</a>}</div>
+</div>
+</Base>

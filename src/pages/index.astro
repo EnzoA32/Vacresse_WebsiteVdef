@@ -53,8 +53,8 @@ const tick = '✶ FC VACRESSE ✶ ROYAL FOOTBALL CLUB ✶ SAISON ' + club.season
 <a class="bt b3 burg gr rv" style="--d:.16s" href="/matchs"><span class="arr">↗</span><small>✶ 03</small><h3>Matchs</h3>{last ? <p class="sc">{last.score}<em>{teamName(last.team)}</em></p> : <p>Tous les prochains matchs de toutes les catégories.</p>}</a>
 <a class="bt b4 rv" style="--d:.24s;background-image:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.8)),url(/stade.jpg)" href="/club"><span class="arr">↗</span><small>✶ 04</small><h3>Le club</h3></a>
 <a class="bt b5 red gr rv" href="/contact"><span class="arr">↗</span><small>✶ 05</small><h3>Rejoignez<br>le club</h3><span class="btn inv">Nous contacter</span></a>
-{club.shop ? <a class="bt b6 paper gr rv" style="--d:.08s" href={club.shop} target="_blank" rel="noopener"><span class="arr">↗</span><small>✶ 06</small><h3>Boutique</h3><p>La boutique officielle du club.</p></a> : <a class="bt b6 paper gr rv" style="--d:.08s" href="/resultats"><span class="arr">↗</span><small>✶ 06</small><h3>Résultats</h3><p>Les derniers scores du club.</p></a>}
-<a class="bt b7 burg rv" style="--d:.16s" href={club.rbfa} target="_blank" rel="noopener"><span class="arr">↗</span><small>✶ 07</small><h3>Classements RBFA</h3><p>Les données officielles.</p></a>
+{club.shop ? <a class="bt b6 paper gr rv" style="--d:.08s" href="/boutique"><span class="arr">↗</span><small>✶ 06</small><h3>Boutique</h3><p>La boutique officielle du club.</p></a> : <a class="bt b6 paper gr rv" style="--d:.08s" href="/resultats"><span class="arr">↗</span><small>✶ 06</small><h3>Résultats</h3><p>Les derniers scores du club.</p></a>}
+<a class="bt b7 burg rv" style="--d:.16s" href={club.ffa} target="_blank" rel="noopener"><span class="arr">↗</span><small>✶ 07</small><h3>Classements FFA</h3><p>Les données officielles.</p></a>
 </div></div></section>
 
 <script is:inline>

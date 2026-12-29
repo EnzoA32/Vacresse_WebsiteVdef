@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import { club, contacts } from '../lib/data.js';
 const map = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(club.address);
 ---
-<Base title="Contact" description="Contacter le FC Vacresse : coordination, disciplinaire, direction.">
+<Base title="Contact" description="Contacter le FC Vacresse : direction et coordination sportive.">
 <div class="wrap">
 <div class="sh in"><small>Contact</small><h1>Écrivez-nous</h1></div>
 <div class="cgrid3">{contacts.map((c,i) => <a class="cc rv" style={`--d:${i*.1}s`} href={`mailto:${c.email}`}><small>✶ 0{i+1}</small><h3>{c.title}</h3><p>{c.text}</p><b>{c.email}</b><span class="btn">Écrire</span></a>)}</div>

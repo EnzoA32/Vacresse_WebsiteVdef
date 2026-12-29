@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { divers } from '../lib/data.js';
+---
+<Base title="Divers" description="Informations et documents utiles du FC Vacresse.">
+<div class="wrap">
+<div class="sh in"><small>Infos pratiques</small><h1>Divers</h1></div>
+<div class="cgrid3">{divers.map((d,i) => <div class="cc rv" style={`--d:${(i%3)*.1}s`}><h3>{d.title}</h3>{d.text && <p>{d.text}</p>}{d.link && <a class="btn" href={d.link} target="_blank" rel="noopener">{d.cta}</a>}</div>)}</div>
+{!divers.length && <p class="muted">Rien à afficher pour le moment.</p>}
+</div>
+</Base>
